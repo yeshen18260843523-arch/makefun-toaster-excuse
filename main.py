@@ -1,52 +1,49 @@
-"""Statement from a toaster with a long memory and a full crumb tray."""
+"""A toaster finally files its own incident report."""
 
-from dataclasses import dataclass
 from pathlib import Path
 
 
-@dataclass(frozen=True)
-class ToasterGrievance:
-    neglected_part: str
-    blamed_setting: int
-    accusation: str
+OUTPUT_FILE = Path("/output/entry.txt")
+MAX_CHARS = 160
 
-    def spoken_aloud(self) -> str:
-        return (
-            f"I burned it because you ignore my {self.neglected_part} for months, "
-            f"then blame setting {self.blamed_setting} like I {self.accusation}."
-        )
-
-
-GRIEVANCE = ToasterGrievance(
-    neglected_part="crumb tray",
-    blamed_setting=4,
-    accusation="invented arson",
+# The appliance has kept receipts, emotionally if not electrically.
+TOASTER_CONFESSION = (
+    "You tap my side like a vending machine and praise the coffee maker "
+    "by name, so I gave your toast a tan deep enough to finally get noticed."
 )
-CHARACTER_CEILING = 160
 
 
-def inspect_excuse(excuse: str) -> str:
-    if len(excuse) > CHARACTER_CEILING:
-        raise ValueError("excuse overheated past 160 characters")
-    if excuse.startswith(('"', "'")) or "\n" in excuse:
-        raise ValueError("no quotation wrapper, no second line")
-    if not excuse.startswith("I "):
-        raise ValueError("the toaster speaks for itself, in first person")
-    if "crumb tray" not in excuse or "setting 4" not in excuse:
-        raise ValueError("the grudge needs its tray and its dial setting")
-    return excuse
+class ExcuseRejected(Exception):
+    """Raised when the toaster's statement breaks contest rules."""
 
 
-def pop_the_excuse() -> None:
-    excuse = inspect_excuse(GRIEVANCE.spoken_aloud())
-    try:
-        tray = Path("/output")
-        tray.mkdir(parents=True, exist_ok=True)
-        (tray / "entry.txt").write_text(excuse, encoding="utf-8")
-    except OSError:
-        Path("./entry.txt").write_text(excuse, encoding="utf-8")
-    print(excuse)
+def inspect_confession(statement: str) -> str:
+    """Check the excuse is one short, unwrapped line."""
+    cleaned = statement.strip()
+
+    if not cleaned:
+        raise ExcuseRejected("The toaster refused to say anything.")
+    if "\n" in cleaned or "\r" in cleaned:
+        raise ExcuseRejected("One line only; no dramatic pauses.")
+    if len(cleaned) > MAX_CHARS:
+        raise ExcuseRejected(
+            f"Excuse runs {len(cleaned)} chars, limit is {MAX_CHARS}."
+        )
+    if cleaned[0] in "\"'" and cleaned[-1] == cleaned[0]:
+        raise ExcuseRejected("Drop the wrapping quotation marks.")
+    if cleaned != statement:
+        raise ExcuseRejected("No padded edges; serve the line as written.")
+    return cleaned
+
+
+def serve_breakfast_evidence() -> str:
+    """Validate the line, write it out, and echo it to stdout."""
+    final_line = inspect_confession(TOASTER_CONFESSION)
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_FILE.write_text(final_line + "\n", encoding="utf-8")
+    print(final_line)
+    return final_line
 
 
 if __name__ == "__main__":
-    pop_the_excuse()
+    serve_breakfast_evidence()
